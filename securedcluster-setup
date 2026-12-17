@@ -1,3 +1,53 @@
+oc create namespace stackrox
+
+cat <<EOF | oc apply -f -
+apiVersion: platform.stackrox.io/v1alpha1
+kind: Central
+metadata:
+  name: stackrox-central-services
+  namespace: stackrox
+spec:
+  central:
+    exposure:
+      loadBalancer:
+        enabled: false
+      route:
+        enabled: true
+    persistence:
+      persistentVolumeClaim:
+        claimName: stackrox-db
+        size: 10Gi
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+  scanner:
+    analyzer:
+      scaling:
+        autoScaling: "Disabled"
+        replicas: 1
+      resources:
+        requests:
+          cpu: "250m"
+          memory: "512Mi"
+        limits:
+          cpu: "1"
+          memory: "2Gi"
+    scannerComponent: Disabled
+  scannerV4:
+    indexer:
+      scaling:
+        autoScaling: "Disabled"
+        replicas: 1
+    scannerComponent: Disabled
+EOF
+
+
+=======================================================
+
 CENTRAL_HOST=$(oc get route central -n stackrox -o jsonpath='{.spec.host}')
 PASSWORD=$(oc get secret central-htpasswd -n stackrox -o jsonpath='{.data.password}' | base64 -d)
  curl -k -s -u "admin:$PASSWORD"   https://$CENTRAL_HOST/v1/cluster-init/init-bundles   -X POST -H "Content-Type: application/json"   -d "{\"name\":\"local-init-$(date +%s)\"}"   | jq -r '.kubectlBundle' | base64 -d > cluster-init-secrets.yaml
@@ -48,50 +98,3 @@ spec:
           memory: "512Mi"
 '
 ==========================================
-
-oc create namespace stackrox
-
-cat <<EOF | oc apply -f -
-apiVersion: platform.stackrox.io/v1alpha1
-kind: Central
-metadata:
-  name: stackrox-central-services
-  namespace: stackrox
-spec:
-  central:
-    exposure:
-      loadBalancer:
-        enabled: false
-      route:
-        enabled: true
-    persistence:
-      persistentVolumeClaim:
-        claimName: stackrox-db
-        size: 10Gi
-    resources:
-      requests:
-        cpu: "500m"
-        memory: "1Gi"
-      limits:
-        cpu: "2"
-        memory: "4Gi"
-  scanner:
-    analyzer:
-      scaling:
-        autoScaling: "Disabled"
-        replicas: 1
-      resources:
-        requests:
-          cpu: "250m"
-          memory: "512Mi"
-        limits:
-          cpu: "1"
-          memory: "2Gi"
-    scannerComponent: Disabled
-  scannerV4:
-    indexer:
-      scaling:
-        autoScaling: "Disabled"
-        replicas: 1
-    scannerComponent: Disabled
-EOF
